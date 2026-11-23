@@ -51,25 +51,50 @@ Pozostałe przydatne zadania:
 ## Instalacja na Chromecast z Google TV
 
 W telewizorze: **Ustawienia → System → Informacje** → 7× w „Android TV OS build”, następnie
-**Ustawienia → System → Opcje programisty → Debugowanie USB**. PC i TV muszą być w tej samej sieci.
+**Ustawienia → System → Opcje programisty → Debugowanie USB** (lub **Debugowanie przez sieć** na
+Androidzie 11+). PC i TV muszą być w tej samej sieci.
 
 ### Skrypt instalacyjny (Windows)
+
+```powershell
+.\scripts\install.ps1 -Build
+```
+
+Bez `-TvIp` skrypt sam wyszukuje telewizor w sieci lokalnej: skanuje porty Cast (`8009`)
+i ADB (`5555`) w podsieciach interfejsów z bramą domyślną, a nazwę urządzenia pobiera
+z `http://<IP>:8008/setup/eureka_info`. Gdy znajdzie kilka urządzeń, wypisuje numerowaną
+listę i prosi o wybór. Port ADB bierze z `adb mdns services`, jeśli urządzenie działa w trybie
+„Debugowanie przez sieć”, inaczej używa `-Port` (domyślnie `5555`). Następnie instaluje APK
+i uruchamia aplikację. Adres można też podać jawnie:
 
 ```powershell
 .\scripts\install.ps1 -TvIp 192.168.1.50 -Build
 ```
 
-Skrypt łączy się z telewizorem przez ADB (`<IP>:5555`), instaluje APK i uruchamia aplikację.
-
 | Parametr | Opis |
 | --- | --- |
-| `-TvIp` | adres IP telewizora (wymagany) |
-| `-Port` | port ADB, domyślnie `5555` |
+| `-TvIp` | adres IP telewizora; pominięcie włącza automatyczne wyszukiwanie w sieci |
+| `-Port` | port ADB używany, gdy urządzenie nie ogłasza się przez mDNS, domyślnie `5555` |
 | `-Build` | uruchamia `assembleDebug` przed instalacją |
 | `-ApkPath` | wskazuje własny plik APK |
 
 Wymaga `adb` w `PATH` albo zmiennej `ANDROID_SDK_ROOT`; przy pierwszym połączeniu zaakceptuj
-okno „Zezwalaj na debugowanie USB” na ekranie TV.
+okno „Zezwalaj na debugowanie USB” na ekranie TV. Wyszukiwanie w sieci działa, gdy PC i TV
+są w tej samej podsieci.
+
+### Debugowanie przez sieć (Android 11+)
+
+Chromecast z Google TV nie wystawia portu `5555`, gdy włączone jest „Debugowanie przez sieć”.
+Skrypt odczytuje wtedy aktualny port z `adb mdns services` (`_adb-tls-connect._tcp`), więc nie
+trzeba go znać. Przed pierwszym połączeniem urządzenie trzeba sparować:
+
+1. TV: **Opcje programisty → Debugowanie przez sieć → Paruj urządzenie za pomocą kodu parowania**.
+2. PC: `adb pair <IP>:<port> <kod>` — port parowania pokazuje ekran TV (widoczny też w
+   `adb mdns services` jako `_adb-tls-pairing._tcp`).
+3. `.\scripts\install.ps1` — łączy się już bez kodu.
+
+Parowanie jest jednorazowe; po restarcie TV zmienia się tylko port połączenia, który skrypt
+wykrywa sam.
 
 ### Ręcznie przez ADB
 
@@ -101,7 +126,7 @@ app/
         ├── values/                      # colors, dimens, strings, themes
         └── xml/data_extraction_rules.xml
 scripts/
-└── install.ps1                          # instalacja APK na TV przez ADB
+└── install.ps1                          # wyszukiwanie TV w sieci i instalacja APK przez ADB
 ```
 
 ## Implementacja
