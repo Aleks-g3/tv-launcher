@@ -1,7 +1,8 @@
 # Start TV
 
 Prosty launcher-agregator dla Android TV / Google TV (m.in. Chromecast z Google TV), napisany w Kotlinie.
-Ekran składa się z dwóch dużych kafelków obsługiwanych wyłącznie pilotem (D-Pad + OK):
+Ekran składa się z dwóch dużych kafelków obsługiwanych wyłącznie pilotem (D-Pad + OK). Opcjonalna
+usługa dostępności pozwala dodatkowo przywołać launcher klawiszem **MENU** z dowolnej aplikacji:
 
 | Kafelek | Tytuł | Podtytuł | Akcja |
 | --- | --- | --- | --- |
@@ -110,7 +111,9 @@ app/
 ├── build.gradle.kts
 └── src/main/
     ├── AndroidManifest.xml
-    ├── java/pl/aleks/starttv/MainActivity.kt
+    ├── java/pl/aleks/starttv/
+    │   ├── MainActivity.kt              # kafelki, fokus, uruchamianie aplikacji
+    │   └── MenuKeyAccessibilityService.kt # opcjonalny globalny klawisz MENU
     └── res/
         ├── drawable/
         │   ├── ic_launcher.xml          # ikona aplikacji (wektor)
@@ -120,6 +123,7 @@ app/
         ├── drawable-xhdpi/tv_banner.png # baner TV 320x180
         ├── layout/activity_main.xml
         ├── values/                      # colors, dimens, strings, themes
+        ├── xml/accessibility_menu_key.xml # konfiguracja usługi filtrującej klawisze
         └── xml/data_extraction_rules.xml
 scripts/
 └── install.ps1                          # wyszukiwanie TV w sieci i instalacja APK przez ADB
@@ -135,6 +139,10 @@ scripts/
 - **Wskaźnik fokusu** — `tile_selector.xml` (używany jako `android:foreground`) rysuje białą ramkę 6 dp
   i delikatne rozjaśnienie tła; stan `focused + pressed` przyciemnia kafelek, żeby wciśnięcie OK było widoczne
   podczas zimnego startu aplikacji docelowej.
+- **Globalne MENU** — `MenuKeyAccessibilityService` deklaruje `canRequestFilterKeyEvents` i `flagRequestFilterKeyEvents`,
+  więc dostaje `KEYCODE_MENU` **przed** aplikacjami: konsumuje go i uruchamia `MainActivity`
+  (`FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_SINGLE_TOP`). Start aktywności z tła jest dozwolony, bo usługa jest
+  wiązana przez system; `MainActivity.isInForeground` pilnuje, by klawisz nie był przechwytywany na ekranie launchera.
 - **Dostępność** — kafelki mają `contentDescription` („MAGENTA TV – Sport i Republika”, „wPOLSCE24 – Darmowy Stream”),
   a teksty potomne są wyłączone z drzewa dostępności, aby TalkBack nie czytał ich dwukrotnie.
 - **Widoczność pakietów (Android 11+)** — `MainActivity` używa `getLaunchIntentForPackage` i `setPackage`,
@@ -144,6 +152,28 @@ scripts/
   brak MagentaTV → `Toast` + `market://details?id=com.pl.tmobile.magentatv`
   z fallbackiem na kartę aplikacji w Google Play;
   brak YouTube TV → ten sam link bez wymuszania pakietu.
+
+## Globalny klawisz MENU (opcjonalnie)
+
+Aby **MENU** przywoływał launcher także wtedy, gdy na ekranie działa inna aplikacja (np. MAGENTA TV),
+włącz usługę dostępności:
+
+1. TV: **Ustawienia → System → Dostępność → Start TV** i włącz usługę.
+2. MENU w dowolnej aplikacji przenosi do launchera z kafelkami.
+
+Bez włączonej usługi launcher działa normalnie — MENU na jego ekranie nie ma wtedy żadnej funkcji.
+
+Ograniczenia:
+
+- w systemie tylko jedna usługa może filtrować klawisze; jeśli TalkBack też to robi, MENU może nie docierać;
+- przechwycone MENU nie trafia do aplikacji, która była na ekranie, a samo przejście do launchera wstrzymuje ją
+  (stream w MAGENTA TV zostanie zatrzymany);
+- część pilotów telewizorów przekazuje po HDMI-CEC tylko nawigację i klawisze multimedialne — wtedy trzeba użyć
+  pilota Chromecasta/Google TV.
+
+## Checklista weryfikacji
+
+Ręczne sprawdzenie na telewizorze (globalne MENU, sterowanie kafelkami, fokus): [CHECKLIST.md](CHECKLIST.md).
 
 ## Uwagi
 
@@ -155,3 +185,5 @@ scripts/
 - Kafelek 2 otwiera transmisję na żywo kanału (`/@TelewizjawPolsce24/live`); gdy kanał nie nadaje,
   YouTube pokaże jego stronę. Adres transmisji można podmienić w stałej `WPOLSCE24_STREAM_URL`.
 - Aplikacja nie deklaruje uprawnienia `INTERNET` — wszystkie treści otwierane są w zewnętrznych aplikacjach.
+- Usługa dostępności nie czyta treści innych aplikacji: nie deklaruje `canRetrieveWindowContent`, a z klawiszy
+  interesuje ją wyłącznie `KEYCODE_MENU`. System pozwala ją włączyć ręcznie i tylko wtedy działa.

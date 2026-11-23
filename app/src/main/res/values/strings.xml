@@ -10,6 +10,9 @@
     <string name="tile_wpolsce24_subtitle">Darmowy Stream</string>
     <string name="tile_wpolsce24_description">wPOLSCE24 – Darmowy Stream</string>
 
+    <string name="accessibility_service_label">Start TV – MENU</string>
+    <string name="accessibility_service_description">Pokazuje kafelki Start TV po naciśnięciu MENU, także gdy działa inna aplikacja.</string>
+
     <string name="error_magenta_tv_not_installed">MagentaTV nie jest zainstalowana. Otwieram Google Play.</string>
     <string name="error_no_app_to_open_store">Brak aplikacji do otwarcia sklepu Google Play.</string>
     <string name="error_no_app_to_open_link">Brak aplikacji do otwarcia linku.</string>

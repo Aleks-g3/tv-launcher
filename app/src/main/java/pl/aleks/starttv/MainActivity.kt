@@ -31,9 +31,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        isInForeground = true
         if (currentFocus == null) {
             binding.tileMagentaTv.requestFocus()
         }
+    }
+
+    override fun onPause() {
+        isInForeground = false
+        super.onPause()
     }
 
     private fun configureTiles() {
@@ -99,12 +105,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val MAGENTA_TV_PACKAGE = "com.pl.tmobile.magentatv"
-        const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
-        const val WPOLSCE24_STREAM_URL = "https://www.youtube.com/@TelewizjawPolsce24/live"
-        const val MARKET_URI_PREFIX = "market://details?id="
-        const val PLAY_STORE_FALLBACK_URL =
+    companion object {
+        @Volatile
+        var isInForeground = false
+            private set
+
+        private const val MAGENTA_TV_PACKAGE = "com.pl.tmobile.magentatv"
+        private const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
+        private const val WPOLSCE24_STREAM_URL = "https://www.youtube.com/@TelewizjawPolsce24/live"
+        private const val MARKET_URI_PREFIX = "market://details?id="
+        private const val PLAY_STORE_FALLBACK_URL =
             "https://play.google.com/store/apps/details?id=$MAGENTA_TV_PACKAGE"
     }
 }
