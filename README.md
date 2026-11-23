@@ -8,10 +8,6 @@ Ekran składa się z dwóch dużych kafelków obsługiwanych wyłącznie pilotem
 | 1 | MAGENTA TV | Sport i Republika | uruchamia aplikację `com.pl.tmobile.magentatv`, a gdy jej nie ma — otwiera Google Play |
 | 2 | wPOLSCE24 | Darmowy Stream | otwiera transmisję na żywo `https://www.youtube.com/@TelewizjawPolsce24/live` w aplikacji `com.google.android.youtube.tv`, z fallbackiem do dowolnej aplikacji obsługującej link |
 
-Poza nawigacją kafelkami launcher ma skróty z pilota: **▲** uruchamia MAGENTA TV, **▼** uruchamia
-wPOLSCE24 — bez przechodzenia focusem. Działają też z pilotem telewizora (np. Samsunga) przez
-HDMI-CEC, bo telewizor przesyła strzałki D-Pada do Chromecasta.
-
 ## Wymagania
 
 - JDK 17
@@ -131,12 +127,8 @@ scripts/
 
 ## Implementacja
 
-- **Układ** — pionowy `LinearLayout` z tłem `#121212`, keyline 48 dp (bezpieczny obszar overscanu), dwoma kafelkami
-  `layout_weight="1"` w poziomym wierszu i podpisem skrótów pod nimi.
+- **Układ** — poziomy `LinearLayout` z tłem `#121212`, keyline 48 dp (bezpieczny obszar overscanu) i dwoma kafelkami `layout_weight="1"`.
   Do paddingu dodawane są insety systemowe, więc układ nie nachodzi na paski systemowe na urządzeniach innych niż TV.
-- **Skróty z pilota** — `dispatchKeyEvent` przechwytuje `KEYCODE_DPAD_UP` (MAGENTA TV) i `KEYCODE_DPAD_DOWN` (wPOLSCE24);
-  powtórzenia klawisza są ignorowane, a pozostałe klawisze trafiają do normalnej nawigacji. Strzałki w poziomie
-  pozostają wolne, bo kafelki ułożone są poziomo — skróty nie kolidują z przełączaniem focusu i przechodzą przez CEC.
 - **Fokus D-Pada** — oba kafelki mają `focusable`/`focusableInTouchMode`, jawną nawigację `nextFocusLeft`/`nextFocusRight`
   (lewo/prawo przełącza kafelki w pętli, bez martwych punktów) oraz wyłączone domyślne podświetlenie systemowe.
   Kafelek 1 dostaje focus po dołączeniu do hierarchii widoków (`doOnAttach { requestFocus() }`), a `onResume` przywraca go po powrocie z innej aplikacji.
@@ -144,7 +136,7 @@ scripts/
   i delikatne rozjaśnienie tła; stan `focused + pressed` przyciemnia kafelek, żeby wciśnięcie OK było widoczne
   podczas zimnego startu aplikacji docelowej.
 - **Dostępność** — kafelki mają `contentDescription` („MAGENTA TV – Sport i Republika”, „wPOLSCE24 – Darmowy Stream”),
-  a teksty potomne i podpis skrótów są wyłączone z drzewa dostępności, aby TalkBack nie czytał ich dwukrotnie.
+  a teksty potomne są wyłączone z drzewa dostępności, aby TalkBack nie czytał ich dwukrotnie.
 - **Widoczność pakietów (Android 11+)** — `MainActivity` używa `getLaunchIntentForPackage` i `setPackage`,
   dlatego manifest zawiera sekcję `<queries>` z `com.pl.tmobile.magentatv` i `com.google.android.youtube.tv`.
   Bez niej oba wywołania zwracałyby `null`/`ActivityNotFoundException` na Google TV.
@@ -163,6 +155,3 @@ scripts/
 - Kafelek 2 otwiera transmisję na żywo kanału (`/@TelewizjawPolsce24/live`); gdy kanał nie nadaje,
   YouTube pokaże jego stronę. Adres transmisji można podmienić w stałej `WPOLSCE24_STREAM_URL`.
 - Aplikacja nie deklaruje uprawnienia `INTERNET` — wszystkie treści otwierane są w zewnętrznych aplikacjach.
-- Skróty celowo używają góra/dół: telewizory przesyłają po CEC tylko nawigację i klawisze multimedialne.
-  Kolorowe przyciski, `Source`, `Netflix` czy numeryczne z pilota Samsunga są obsługiwane lokalnie przez
-  telewizor i nigdy nie docierają do Chromecasta, więc nie da się ich podpiąć pod aplikację.

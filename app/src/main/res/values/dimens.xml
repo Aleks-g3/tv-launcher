@@ -11,6 +11,4 @@
     <dimen name="tile_text_spacing">10dp</dimen>
     <dimen name="tile_title_text_size">44sp</dimen>
     <dimen name="tile_subtitle_text_size">26sp</dimen>
-    <dimen name="shortcut_hint_margin">20dp</dimen>
-    <dimen name="shortcut_hint_text_size">18sp</dimen>
 </resources>

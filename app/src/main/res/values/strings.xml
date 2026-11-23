@@ -10,8 +10,6 @@
     <string name="tile_wpolsce24_subtitle">Darmowy Stream</string>
     <string name="tile_wpolsce24_description">wPOLSCE24 – Darmowy Stream</string>
 
-    <string name="shortcut_hint">Pilot: ▲ MAGENTA TV  ·  ▼ wPOLSCE24</string>
-
     <string name="error_magenta_tv_not_installed">MagentaTV nie jest zainstalowana. Otwieram Google Play.</string>
     <string name="error_no_app_to_open_store">Brak aplikacji do otwarcia sklepu Google Play.</string>
     <string name="error_no_app_to_open_link">Brak aplikacji do otwarcia linku.</string>
