@@ -8,6 +8,7 @@
     <color name="brand_wpolsce24_deep">#15294A</color>
 
     <color name="tile_text_primary">#FFFFFFFF</color>
+    <color name="tile_hint_text">#8AFFFFFF</color>
 
     <color name="tile_focus_ring">#FFFFFFFF</color>
     <color name="tile_focus_overlay">#1FFFFFFF</color>
