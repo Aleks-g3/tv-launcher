@@ -2,7 +2,8 @@
 
 Prosty launcher-agregator dla Android TV / Google TV (m.in. Chromecast z Google TV), napisany w Kotlinie.
 Ekran składa się z dwóch dużych kafelków obsługiwanych wyłącznie pilotem (D-Pad + OK). Opcjonalna
-usługa dostępności pozwala dodatkowo przywołać launcher klawiszem **MENU** z dowolnej aplikacji:
+usługa dostępności pozwala dodatkowo przywołać launcher klawiszem **MENU** z dowolnej aplikacji
+(pilot sparowany z urządzeniem, nie klawisze przekazywane po HDMI-CEC):
 
 | Kafelek | Tytuł | Podtytuł | Akcja |
 | --- | --- | --- | --- |
@@ -104,6 +105,36 @@ adb shell am start -n pl.aleks.starttv/.MainActivity
 Aplikacja pojawia się na ekranie głównym Google TV dzięki kategorii `LEANBACK_LAUNCHER`
 i banerowi telewizyjnemu `res/drawable-xhdpi/tv_banner.png` (320 × 180 px, wymóg launchera).
 
+### Ekran główny (HOME)
+
+Start TV deklaruje też kategorię `HOME`, więc może zastąpić ekran główny Google TV. Dzięki temu **HOME**
+na pilocie wraca na kafelki z dowolnej aplikacji (także z MAGENTA TV i YouTube) — filtrem klawiszy tego nie
+osiągniesz, bo klawisze z pilota TV po HDMI-CEC omijają usługi dostępności.
+
+Konfiguracja (jednorazowo, po wgraniu APK):
+
+```powershell
+adb shell cmd role add-role-holder android.app.role.HOME pl.aleks.starttv
+adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx
+adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith
+```
+
+Wybór HOME rozstrzyga priorytet kandydatów systemowych (`android:priority` w filtrze aplikacji platforma ignoruje
+i raportuje 0): launcher Google TV ma priorytet 2, a kreator konfiguracji (`setupwraith`) 1. Dopiero gdy oba są
+wyłączone, decyduje rola `android.app.role.HOME` — bez niej remis ze Start TV (oba priorytet 0) wygrywa MAGENTA TV,
+która też deklaruje `HOME`. Samo `cmd package set-home-activity` nie wystarcza.
+
+Koszt: znika ekran główny Google TV z rekomendacjami i wyszukiwaniem. Powrót do stanu wyjściowego:
+
+```powershell
+adb shell pm enable com.google.android.apps.tv.launcherx
+adb shell pm enable com.google.android.tungsten.setupwraith
+```
+
+Bez ADB ten sam efekt daje włączenie wyłączonych aplikacji w **Ustawienia → Aplikacje → Zobacz wszystkie
+aplikacje**. Gdyby Start TV zniknęło z urządzenia, HOME prowadzi do zapasowego ekranu z Ustawieniami, więc
+zawsze da się to odwrócić.
+
 ## Struktura
 
 ```
@@ -139,6 +170,7 @@ scripts/
 - **Wskaźnik fokusu** — `tile_selector.xml` (używany jako `android:foreground`) rysuje białą ramkę 6 dp
   i delikatne rozjaśnienie tła; stan `focused + pressed` przyciemnia kafelek, żeby wciśnięcie OK było widoczne
   podczas zimnego startu aplikacji docelowej.
+- **Ekran główny (HOME)** — manifest deklaruje kategorię `HOME` (z `directBootAware`, `launchMode="singleTask"` i `stateNotNeeded`), więc aplikacja może pełnić rolę ekranu głównego. `MainActivity` przechwytuje BACK przez `OnBackPressedCallback`, żeby ekran główny nie kończył się i nie mrugał.
 - **Globalne MENU** — `MenuKeyAccessibilityService` deklaruje `canRequestFilterKeyEvents` i `flagRequestFilterKeyEvents`,
   więc dostaje `KEYCODE_MENU` **przed** aplikacjami: konsumuje go i uruchamia `MainActivity`
   (`FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_SINGLE_TOP`). Start aktywności z tła jest dozwolony, bo usługa jest
@@ -163,17 +195,22 @@ włącz usługę dostępności:
 
 Bez włączonej usługi launcher działa normalnie — MENU na jego ekranie nie ma wtedy żadnej funkcji.
 
+Działa tylko z pilotem sparowanym bezpośrednio z urządzeniem (Bluetooth/IR — np. pilot Chromecast z Google TV).
+Klawisze przekazywane po **HDMI-CEC** (pilot telewizora sterujący Chromecastem przez Anynet+/CEC) system
+wstrzykuje przez `InputManager`, z pominięciem filtra dostępności, więc usługa ich nie widzi: na Chromecast HD
+z pilotem Samsunga skrót MENU nie zadziała, mimo że ◀/▶/OK normalnie sterują kafelkami.
+
 Ograniczenia:
 
 - w systemie tylko jedna usługa może filtrować klawisze; jeśli TalkBack też to robi, MENU może nie docierać;
 - przechwycone MENU nie trafia do aplikacji, która była na ekranie, a samo przejście do launchera wstrzymuje ją
   (stream w MAGENTA TV zostanie zatrzymany);
-- część pilotów telewizorów przekazuje po HDMI-CEC tylko nawigację i klawisze multimedialne — wtedy trzeba użyć
-  pilota Chromecasta/Google TV.
+- weryfikacja MENU wymaga fizycznego pilota z tym klawiszem — `adb shell input keyevent 82` wstrzykuje zdarzenia
+  tą samą drogą co CEC, więc nie testuje usługi.
 
 ## Checklista weryfikacji
 
-Ręczne sprawdzenie na telewizorze (globalne MENU, sterowanie kafelkami, fokus): [CHECKLIST.md](CHECKLIST.md).
+Ręczne sprawdzenie na telewizorze (ekran główny, globalne MENU, sterowanie kafelkami, fokus): [CHECKLIST.md](CHECKLIST.md).
 
 ## Uwagi
 
@@ -185,5 +222,13 @@ Ręczne sprawdzenie na telewizorze (globalne MENU, sterowanie kafelkami, fokus):
 - Kafelek 2 otwiera transmisję na żywo kanału (`/@TelewizjawPolsce24/live`); gdy kanał nie nadaje,
   YouTube pokaże jego stronę. Adres transmisji można podmienić w stałej `WPOLSCE24_STREAM_URL`.
 - Aplikacja nie deklaruje uprawnienia `INTERNET` — wszystkie treści otwierane są w zewnętrznych aplikacjach.
+- Kanały w MAGENTA TV zmienia się **cyframi** z pilota (klawiatura numeryczna / „123”): aplikacja pokazuje
+  wpisany numer i przełącza kanał. Klawisze **CH+/CH−** pilota telewizora obsługują tuner TV — przełączają
+  źródło na „TV” i nie są przekazywane po HDMI-CEC, więc nie da się nimi zappingować w aplikacji.
+- Sterowanie kanałami głosem nie jest zaimplementowane: na testowanym Chromecast HD Asystent rozpoznaje mowę
+  (`FINAL_RESULT` w logach), ale nie wykonuje poleceń — `provider.OPEN` kończy się `RESULT_FULFILLED_APP_CONTROL`
+  bez uruchomienia aplikacji, także przy włączonym launcherze Google TV. Do tego MAGENTA TV nie udostępnia
+  żadnego API kanałów (tylko cyfry, zamknięty provider wyszukiwania za uprawnieniem `GLOBAL_SEARCH` i deep linki
+  sterowane z CMS).
 - Usługa dostępności nie czyta treści innych aplikacji: nie deklaruje `canRetrieveWindowContent`, a z klawiszy
   interesuje ją wyłącznie `KEYCODE_MENU`. System pozwala ją włączyć ręcznie i tylko wtedy działa.

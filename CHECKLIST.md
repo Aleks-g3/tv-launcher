@@ -3,6 +3,10 @@
 Budowanie i wgranie: `.\scripts\install.ps1 -Build`. Najpierw włącz usługę dostępności, potem sprawdzaj
 klawisze. Test bez pilota: sekcja 7.
 
+Sekcję 2 (MENU) sprawdzisz tylko pilotem sparowanym bezpośrednio z urządzeniem. `adb shell input keyevent`
+oraz klawisze po HDMI-CEC (pilot telewizora) docierają do aplikacji przez `InputManager`, z pominięciem filtra
+dostępności — usługa ich nie widzi.
+
 ## 1. Instalacja i start
 
 - [ ] APK wgrywa się, a launcher startuje bez crasha (`adb shell am start -n pl.aleks.starttv/.MainActivity`).
@@ -17,6 +21,8 @@ klawisze. Test bez pilota: sekcja 7.
 - [ ] Powrót jest szybki — ekran wraca z tła, bez zimnego startu, bez mignięcia kafelków.
 - [ ] MENU na ekranie launchera nie jest przechwytywane (usługa przepuszcza klawisz, nic się nie dzieje).
 - [ ] Po wyłączeniu usługi MENU nic nie robi, a launcher działa normalnie.
+- [ ] Testuj pilotem sparowanym z urządzeniem (Bluetooth/IR). Pilot telewizora po HDMI-CEC nie sprawdzi tej
+      sekcji: ◀/▶/OK sterują kafelkami, ale usługa nie dostaje żadnego zdarzenia.
 
 ## 3. Kafelki i uruchamianie
 
@@ -36,10 +42,21 @@ klawisze. Test bez pilota: sekcja 7.
 ## 5. Cykl życia i powrót
 
 - [ ] Powrót z uruchomionej aplikacji przywraca focus na kafelku 1.
-- [ ] Back z launchera wychodzi bez migotania (launcher nie jest domyślnym HOME).
+- [ ] BACK na kafelkach nic nie robi — ekran zostaje, bez migotania (`OnBackPressedCallback`).
 - [ ] Overlay systemowy (szybkie ustawienia, asystent) nie gubi focusu.
 - [ ] Ekran wyłączony i włączony: launcher wraca z kafelkami.
-- [ ] Wymuszone zatrzymanie aplikacji, potem MENU w MAGENTA TV: launcher startuje od zera, ale z kafelkami.
+- [ ] Wymuszone zatrzymanie aplikacji, potem HOME w MAGENTA TV: launcher startuje od zera, ale z kafelkami.
+
+## 5a. Ekran główny (HOME)
+
+- [ ] `adb shell cmd role add-role-holder android.app.role.HOME pl.aleks.starttv` — rola przypisana.
+- [ ] `pm disable-user --user 0 com.google.android.apps.tv.launcherx` i `… com.google.android.tungsten.setupwraith`
+      — oba pakiety wyłączone.
+- [ ] `resolve-activity` dla `MAIN`+`HOME` wskazuje `pl.aleks.starttv/.MainActivity`.
+- [ ] HOME w MAGENTA TV wraca na kafelki, bez zimnego startu.
+- [ ] HOME w YouTube TV wraca na kafelki.
+- [ ] Po restarcie TV od razu widać kafelki.
+- [ ] `pm enable` obu pakietów przywraca ekran główny Google TV.
 
 ## 6. Dostępność
 
@@ -49,8 +66,11 @@ klawisze. Test bez pilota: sekcja 7.
 
 ## 7. Test bez pilota (ADB)
 
+`adb shell input keyevent` wstrzykuje zdarzenia z pominięciem filtra dostępności, więc nie da się tą drogą
+sprawdzić MENU — zdarzenie nigdy nie dotrze do usługi. Sekcja 2 wymaga pilota z klawiszem MENU.
+Navigację, uruchamianie kafelków i powrót sprawdzisz bez pilota:
+
 ```bash
-adb shell input keyevent 82   # MENU — powinien wrócić do launchera z innej aplikacji
 adb shell input keyevent 21   # ◀
 adb shell input keyevent 22   # ▶
 adb shell input keyevent 23   # OK / DPAD_CENTER
@@ -69,11 +89,14 @@ Podgląd, co jest włączone: `adb shell settings get secure enabled_accessibili
 
 ## Kryterium odrzucenia
 
-- [ ] Jeśli MENU nie dociera do aplikacji z pilota ani przez `input keyevent 82`, usługa jest bezużyteczna
+- [ ] Jeśli MENU nie dociera do usługi z pilota, usługa jest bezużyteczna
       i trzeba wrócić do punktu wyjścia (albo dołożyć inny klawisz, np. `KEYCODE_SETTINGS`).
 
 ## Znane ryzyko
 
 - Przejście do launchera wstrzymuje aplikację, z której wracasz (stream w MAGENTA TV się zatrzyma).
 - Tylko jedna usługa w systemie może filtrować klawisze — przy włączonym TalkBacku MENU może nie docierać.
-- Pilot bez klawisza MENU (albo CEC, który go nie przekazuje) nie skorzysta ze skrótu.
+- Klawisze po HDMI-CEC (pilot telewizora) nie docierają do usługi dostępności w ogóle, więc na Chromecast HD
+  skrót MENU nie zadziała — tę rolę przejmuje ekran główny (sekcja 5a).
+- Wyłączony launcher Google TV znika razem z rekomendacjami i wyszukiwaniem; powrót wymaga `pm enable`
+  (albo włączenia aplikacji **Launcher** w Ustawieniach) i restartu.
