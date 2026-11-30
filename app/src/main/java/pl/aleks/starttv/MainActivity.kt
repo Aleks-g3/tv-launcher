@@ -8,7 +8,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -75,23 +74,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openMagentaTv() {
-        val launchIntent = packageManager.getLaunchIntentForPackage(MAGENTA_TV_PACKAGE)
+        val launchIntent =
+            packageManager.getLaunchIntentForPackage(LauncherIntents.MAGENTA_TV_PACKAGE)
         if (launchIntent != null && startActivityIfPossible(launchIntent)) return
 
         Toast.makeText(this, R.string.error_magenta_tv_not_installed, Toast.LENGTH_LONG).show()
-        val storeIntent = Intent(Intent.ACTION_VIEW, "$MARKET_URI_PREFIX$MAGENTA_TV_PACKAGE".toUri())
-        val marketFallbackIntent = Intent(Intent.ACTION_VIEW, PLAY_STORE_FALLBACK_URL.toUri())
-        if (!startActivityIfPossible(storeIntent) && !startActivityIfPossible(marketFallbackIntent)) {
+        if (!startActivityIfPossible(LauncherIntents.market()) &&
+            !startActivityIfPossible(LauncherIntents.playStore())
+        ) {
             Toast.makeText(this, R.string.error_no_app_to_open_store, Toast.LENGTH_LONG).show()
         }
     }
 
     private fun openWPolsce24() {
-        val streamUri = WPOLSCE24_STREAM_URL.toUri()
-        val youtubeTvIntent = Intent(Intent.ACTION_VIEW, streamUri).setPackage(YOUTUBE_TV_PACKAGE)
-        if (startActivityIfPossible(youtubeTvIntent)) return
+        if (startActivityIfPossible(LauncherIntents.youtubeTv())) return
 
-        if (!startActivityIfPossible(Intent(Intent.ACTION_VIEW, streamUri))) {
+        if (!startActivityIfPossible(LauncherIntents.stream())) {
             Toast.makeText(this, R.string.error_no_app_to_open_link, Toast.LENGTH_LONG).show()
         }
     }
@@ -113,12 +111,5 @@ class MainActivity : AppCompatActivity() {
         @Volatile
         var isInForeground = false
             private set
-
-        private const val MAGENTA_TV_PACKAGE = "com.pl.tmobile.magentatv"
-        private const val YOUTUBE_TV_PACKAGE = "com.google.android.youtube.tv"
-        private const val WPOLSCE24_STREAM_URL = "https://www.youtube.com/@TelewizjawPolsce24/live"
-        private const val MARKET_URI_PREFIX = "market://details?id="
-        private const val PLAY_STORE_FALLBACK_URL =
-            "https://play.google.com/store/apps/details?id=$MAGENTA_TV_PACKAGE"
     }
 }

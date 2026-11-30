@@ -1,5 +1,7 @@
 # Start TV
 
+[![CI](https://github.com/Aleks-g3/tv-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/Aleks-g3/tv-launcher/actions/workflows/ci.yml)
+
 Prosty launcher-agregator dla Android TV / Google TV (m.in. Chromecast z Google TV), napisany w Kotlinie.
 Ekran składa się z dwóch dużych kafelków obsługiwanych wyłącznie pilotem (D-Pad + OK). Opcjonalna
 usługa dostępności pozwala dodatkowo przywołać launcher klawiszem **MENU** z dowolnej aplikacji
@@ -9,6 +11,14 @@ usługa dostępności pozwala dodatkowo przywołać launcher klawiszem **MENU** 
 | --- | --- | --- | --- |
 | 1 | MAGENTA TV | Sport i Republika | uruchamia aplikację `com.pl.tmobile.magentatv`, a gdy jej nie ma — otwiera Google Play |
 | 2 | wPOLSCE24 | Darmowy Stream | otwiera transmisję na żywo `https://www.youtube.com/@TelewizjawPolsce24/live` w aplikacji `com.google.android.youtube.tv`, z fallbackiem do dowolnej aplikacji obsługującej link |
+
+## Zrzuty ekranu
+
+| MAGENTA TV (focus) | wPOLSCE24 (focus) |
+| --- | --- |
+| ![Kafelek MAGENTA TV w stanie focusu](docs/starttv-magenta.webp) | ![Kafelek wPOLSCE24 w stanie focusu](docs/starttv-wpolsce.webp) |
+
+Zrzuty z emulatora Android 16 (API 36) w rozdzielczości 1920×1080.
 
 ## Wymagania
 
@@ -45,6 +55,25 @@ Pozostałe przydatne zadania:
 ```
 
 `assembleRelease` wymaga skonfigurowania własnego keystore (`signingConfigs`) — w obecnej konfiguracji minifikacja jest wyłączona, a build release nie jest podpisany.
+
+## Testy
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+9 testów JUnit + Robolectric:
+
+- budowanie intentów — YouTube TV, zwykły stream, `market://`, Play Store,
+- kliknięcia kafelków — uruchomienie zainstalowanej aplikacji oraz fallback do sklepu,
+- blokada przycisku **Back**,
+- flaga `isInForeground` sterowana cyklem życia aktywności.
+
+Logika intentów jest w `LauncherIntents`, poza `MainActivity`, dzięki czemu jest testowalna bez uruchamiania UI.
+
+## CI
+
+`.github/workflows/ci.yml` uruchamia na JDK 17: `lintDebug`, `testDebugUnitTest` i `assembleDebug`, a gotowy APK publikuje jako artifact `app-debug`.
 
 ## Instalacja na Chromecast z Google TV
 
