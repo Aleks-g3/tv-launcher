@@ -24,7 +24,7 @@ Zrzuty z emulatora Android 16 (API 36) w rozdzielczości 1920×1080.
 
 - JDK 17
 - Android SDK z platformą **API 36** (compileSdk/targetSdk 36, minSdk 23)
-- Gradle pobierany automatycznie przez wrapper (8.14)
+- Gradle pobierany automatycznie przez wrapper (9.9.3) i AGP 9.5.3 z wbudowanym Kotlinem
 
 `local.properties` (ścieżka do SDK) jest plikiem lokalnym i nie trafia do repozytorium:
 
